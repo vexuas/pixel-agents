@@ -172,14 +172,20 @@ describe('agentLabelView: hovered or selected', () => {
 });
 
 describe('agentLabelView: sub-agents', () => {
-  it('shows nothing at rest, whatever the setting', () => {
-    expect(agentLabelView(DEFAULT_AGENT_LABEL, SUB, AT_REST)).toBeNull();
-    // Where its status rests, it gives way: a marker with nothing in it.
-    expect(agentLabelView(restingIn(...ALL_STATUSES), SUB, AT_REST)).toMatchObject({
+  it('shows its task and status dot at rest, whatever parts the setting rests', () => {
+    const noParts = {
+      ...restingIn(...ALL_STATUSES),
+      resting: { statuses: [...ALL_STATUSES], parts: [] },
+    };
+    expect(agentLabelView(noParts, { ...SUB, dot: 'active' }, AT_REST)).toMatchObject({
       form: 'resting',
-      parts: [],
+      parts: ['dot', 'activity'],
       close: false,
     });
+  });
+
+  it('shows nothing at rest in a status whose resting label is off', () => {
+    expect(agentLabelView(restingIn('done'), SUB, AT_REST)).toBeNull();
   });
 
   it('shows its label while hovered or selected, never a gauge or a close button', () => {

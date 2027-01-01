@@ -156,3 +156,18 @@ describe('agentLabelFactsOf: the gauge', () => {
     expect(facts.gauge).toBeNull();
   });
 });
+
+describe('agentLabelFactsOf: a sub-agent’s status dot', () => {
+  const sub: LabelSubagent = { id: -1, parentAgentId: 1, parentToolId: 'task', label: 'review' };
+  const withRows = (...rows: ToolActivity[]) =>
+    input({ id: -1, subagentCharacters: [sub], subagentTools: { 1: { task: rows } } });
+  const working = () => agent(-1, { isSubagent: true, isActive: true });
+
+  it('shows it working while one of its tools runs', () => {
+    expect(agentLabelFactsOf(working(), withRows(tool('Reading a.ts'))).dot).toBe('active');
+  });
+
+  it('shows no dot between its tools', () => {
+    expect(agentLabelFactsOf(working(), withRows(tool('Reading a.ts', true))).dot).toBeNull();
+  });
+});

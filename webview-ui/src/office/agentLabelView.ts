@@ -43,6 +43,9 @@ const SUBAGENT_PARTS: readonly AgentLabelPart[] = [
   'branch',
 ];
 
+/** At rest a sub-agent says just its task, with its status dot. */
+const SUBAGENT_RESTING_PARTS: readonly AgentLabelPart[] = ['dot', 'activity'];
+
 /** The parts drawn inside the label's box; the rest (the context gauge)
  *  hangs under it, so a label of the gauge alone is the bar alone. */
 const BOX_PARTS: ReadonlySet<AgentLabelPart> = new Set(
@@ -87,8 +90,8 @@ export interface AgentLabelLook {
 /**
  * The label to draw. `resting`: the short form, faint; `hovered`: the full
  * form, on a hovered or selected character. No `parts` = the label gives way
- * (a sub-agent at rest, a lead whose sub-agent is hovered, a resting label
- * while the Done checkmark shows over the head): an empty marker
+ * (a lead whose sub-agent is hovered, a resting label while the Done
+ * checkmark shows over the head): an empty marker
  * where it would stand, nothing visible. `close`: its close button (a selected
  * agent's, never a sub-agent's). `size`: the setting's, for every label;
  * `opacity`: 0–1, the setting's resting opacity at rest, 1 when looked at.
@@ -126,14 +129,15 @@ export function agentLabelView(
     size: setting.size,
     opacity: lookedAt ? 1 : setting.restingOpacity / 100,
   } as const;
-  // A sub-agent's label only while it is looked at (its lead's already names
-  // the subtask); a hovered sub-agent's lead steps aside so it isn't covered;
-  // a resting label leaves the Done checkmark alone until it fades.
-  if (look.subagentHovered || (!lookedAt && (facts.isSubagent || facts.checkmarkShowing))) {
+  // A hovered sub-agent's lead steps aside so it isn't covered; a resting
+  // label leaves the Done checkmark alone until it fades.
+  if (look.subagentHovered || (!lookedAt && facts.checkmarkShowing)) {
     return { ...drawn, parts: [], close: false };
   }
   const chosen = facts.isSubagent
-    ? SUBAGENT_PARTS
+    ? lookedAt
+      ? SUBAGENT_PARTS
+      : SUBAGENT_RESTING_PARTS
     : lookedAt
       ? setting.hovered.parts
       : setting.resting.parts;

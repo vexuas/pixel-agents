@@ -66,6 +66,8 @@ export function agentLabelFactsOf(ch: Character, input: AgentLabelFactsInput): A
   const isSub = ch.isSubagent;
   const hasWaitingBubble = ch.bubbleType === 'waiting';
   const subHasPermission = isSub && ch.bubbleType === 'permission';
+  const sub = isSub ? subagentCharacters.find((s) => s.id === id) : undefined;
+  const subRows = sub ? subagentTools[sub.parentAgentId]?.[sub.parentToolId] : undefined;
   let activity: string;
   if (!isSub && ch.bubbleType !== 'permission' && waitsForInput(ch)) {
     // Waiting on the user -> dedicated label, for as long as the status lasts
@@ -79,9 +81,8 @@ export function agentLabelFactsOf(ch: Character, input: AgentLabelFactsInput): A
     } else {
       // Hover shows the subtask title; SELECTING the sub reveals its live
       // tool activity (watched sub-agents stream it via subagentToolStart).
-      const sub = subagentCharacters.find((s) => s.id === id);
-      const rows = sub ? subagentTools[sub.parentAgentId]?.[sub.parentToolId] : undefined;
-      const activeRow = selected && rows ? [...rows].reverse().find((t) => !t.done) : undefined;
+      const activeRow =
+        selected && subRows ? [...subRows].reverse().find((t) => !t.done) : undefined;
       activity = activeRow?.status ?? (sub?.label || 'Subtask');
     }
   } else {
@@ -90,7 +91,7 @@ export function agentLabelFactsOf(ch: Character, input: AgentLabelFactsInput): A
 
   const tools = agentTools[id];
   const hasPermission = subHasPermission || !!tools?.some((t) => t.permissionWait && !t.done);
-  const hasActiveTools = tools?.some((t) => !t.done);
+  const hasActiveTools = (isSub ? subRows : tools)?.some((t) => !t.done);
   let dot: AgentLabelFacts['dot'] = null;
   if (hasPermission || hasWaitingBubble || waitsForInput(ch)) dot = 'attention';
   else if (ch.isActive && hasActiveTools) dot = 'active';
