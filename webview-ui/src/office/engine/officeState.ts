@@ -1,4 +1,10 @@
-import { findPath, getWalkableTiles, isWalkable } from '../../../../core/src/layout/tileMap.js';
+import {
+  findPath,
+  getWalkableTiles,
+  isInSight,
+  isWalkable,
+  walkDistances,
+} from '../../../../core/src/layout/tileMap.js';
 import { spotBeside } from '../../../../core/src/layout/visitSpot.js';
 import { pairWorkstations } from '../../../../core/src/layout/workstations.js';
 import type { AgentWorktree, LayoutBuildout } from '../../../../core/src/messages.js';
@@ -10,8 +16,11 @@ import {
   DISMISS_BUBBLE_FAST_FADE_SEC,
   FURNITURE_ANIM_INTERVAL_SEC,
   GREETER_ID,
+  HELPER_FOLLOW_RADIUS_TILES,
   INACTIVE_SEAT_TIMER_MIN_SEC,
   INACTIVE_SEAT_TIMER_RANGE_SEC,
+  LABEL_CLEARANCE_COLS,
+  LABEL_CLEARANCE_ROWS,
   MAX_PET_ID_LENGTH,
   PET_HIT_HALF_WIDTH,
   PET_HIT_HEIGHT,
@@ -44,6 +53,7 @@ import { BuildoutPlayer } from './buildoutPlayer.js';
 import {
   createCharacter,
   restInChair,
+  tileDistance,
   updateCharacter,
   updateHelper,
   updateVisit,
@@ -72,9 +82,19 @@ function manhattanFrom(from: Tile): (tile: Tile) => number {
   return (tile) => Math.abs(tile.col - from.col) + Math.abs(tile.row - from.row);
 }
 
-/** Score by rings around `home`: the 8 tiles around it before any 2 away, so
- *  helpers surround their lead instead of lining up beside it (a diagonal
- *  neighbour and a tile 2 straight away are equally far in steps). */
+/** One covered label outweighs any closeness: more than ringsAround scores
+ *  the far corner of the biggest office. */
+const LABEL_COVER_COST = 1_000_000;
+
+/** Whether the labels over characters on these two tiles would cover each other. */
+function hasCoveringLabels(a: Tile, b: Tile): boolean {
+  return (
+    Math.abs(a.col - b.col) < LABEL_CLEARANCE_COLS && Math.abs(a.row - b.row) < LABEL_CLEARANCE_ROWS
+  );
+}
+
+/** Score by rings around `home`: every tile 1 away before any 2 away, a
+ *  straight one before a diagonal one. */
 function ringsAround(home: Tile): (tile: Tile) => number {
   return (tile) => {
     const dc = Math.abs(tile.col - home.col);
@@ -605,14 +625,33 @@ export class OfficeState {
     return this.closestTile(this.takenTiles({}), manhattanFrom({ col, row }));
   }
 
-  /** The free walkable tile closest to `home` (the lead's seat) for helper
-   *  `ch`: not `home` itself, and not one another character stands on or is
-   *  walking to. */
-  private helperSpot(ch: Character, home: Tile): Tile | null {
-    return this.closestTile(
-      this.takenTiles({ except: ch.id, destinations: true, plus: home }),
-      ringsAround(home),
-    );
+  /** Where a character stays: a helper where it stands or is walking to,
+   *  anyone else at its seat (it comes back from a wander). */
+  private stayingTile(ch: Character): Tile {
+    if (ch.isSubagent) return ch.path[ch.path.length - 1] ?? { col: ch.tileCol, row: ch.tileRow };
+    return anchorTile(ch, this.seats) ?? { col: ch.tileCol, row: ch.tileRow };
+  }
+
+  /** The free tile for a helper of the lead at `home`: the closest one in the
+   *  same room where its label covers nobody else's, or, in a crowd, the
+   *  fewest. `helperId` is the helper itself, when it is in the office. */
+  private helperSpot(home: Tile, helperId?: number): Tile | null {
+    const taken = this.takenTiles({ except: helperId, destinations: true, plus: home });
+    const staying = [...this.characters.values()]
+      .filter((ch) => ch.id !== helperId)
+      .map((ch) => this.stayingTile(ch));
+    const reachable = walkDistances(home, this.tileMap, this.blockedTiles);
+    const closeness = ringsAround(home);
+    const spot = this.closestTile(taken, (tile) => {
+      const isInRoom =
+        tileDistance(tile, home) <= HELPER_FOLLOW_RADIUS_TILES &&
+        reachable.has(`${tile.col},${tile.row}`) &&
+        isInSight(home, tile, this.tileMap);
+      if (!isInRoom) return Infinity;
+      const covered = staying.filter((other) => hasCoveringLabels(tile, other)).length;
+      return covered * LABEL_COVER_COST + closeness(tile);
+    });
+    return spot ?? this.closestTile(taken, closeness);
   }
 
   addAgent(
@@ -1134,9 +1173,7 @@ export class OfficeState {
     const home = anchorTile(parentCh, this.seats) ?? { col: 0, row: 0 };
     let spawn = home;
     if (this.walkableTiles.length > 0) {
-      spawn =
-        this.closestTile(this.takenTiles({ plus: home }), ringsAround(home)) ??
-        this.walkableTiles[0];
+      spawn = this.helperSpot(home) ?? this.walkableTiles[0];
     }
 
     const ch = createCharacter(id, palette, null, null, repeat);
@@ -1569,7 +1606,7 @@ export class OfficeState {
           dt,
           home,
           this.helperFacing(lead),
-          () => (home ? this.helperSpot(ch, home) : null),
+          () => (home ? this.helperSpot(home, ch.id) : null),
           this.tileMap,
           this.blockedTiles,
         );

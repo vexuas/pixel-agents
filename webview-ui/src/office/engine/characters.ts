@@ -449,7 +449,7 @@ function isAtWork(visit: CharacterVisit | null): boolean {
 type Tile = { col: number; row: number };
 
 /** Tiles between two tiles, counting diagonals as one step. */
-function tileDistance(a: Tile, b: Tile): number {
+export function tileDistance(a: Tile, b: Tile): number {
   return Math.max(Math.abs(a.col - b.col), Math.abs(a.row - b.row));
 }
 

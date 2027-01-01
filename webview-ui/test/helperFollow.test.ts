@@ -3,8 +3,9 @@
  *
  * A helper has no chair. It used to wander like an idle agent, then sit down to
  * work wherever the wander had left it — rooms away from its lead. Now it never
- * wanders: it keeps within HELPER_FOLLOW_RADIUS_TILES of its lead, walks back
- * when the lead moves, and sits where it stands while working.
+ * wanders: it keeps within HELPER_FOLLOW_RADIUS_TILES of its lead, in the same
+ * room and clear of other labels, walks back when the lead moves, and sits
+ * where it stands while working.
  *
  * Run with: npm test
  */
@@ -13,7 +14,12 @@ import assert from 'node:assert/strict';
 
 import { test } from 'vitest';
 
-import { HELPER_FOLLOW_RADIUS_TILES, HELPER_STAND_UP_DELAY_SEC } from '../src/constants.js';
+import {
+  HELPER_FOLLOW_RADIUS_TILES,
+  HELPER_STAND_UP_DELAY_SEC,
+  LABEL_CLEARANCE_COLS,
+  LABEL_CLEARANCE_ROWS,
+} from '../src/constants.js';
 import { OfficeState } from '../src/office/engine/officeState.js';
 import type { Character, OfficeLayout } from '../src/office/types.js';
 import { CharacterState, Direction, TILE_SIZE, TileType } from '../src/office/types.js';
@@ -149,17 +155,54 @@ test('a helper stands once it has been waiting a while', () => {
   assert.equal(helper.state, CharacterState.IDLE);
 });
 
-test('helpers surround their lead before any stands two tiles away', () => {
-  const os = new OfficeState(floorLayout());
+function officeWithHelpers(
+  layout: OfficeLayout,
+  lead: { col: number; row: number },
+  count: number,
+): { os: OfficeState; tiles: Array<{ col: number; row: number }> } {
+  const os = new OfficeState(layout);
   os.addAgent(1, undefined, undefined, undefined, true);
-  const lead = os.characters.get(1)!;
-  teleport(lead, 8, 6);
-  const helpers = Array.from({ length: 8 }, (_, i) =>
+  teleport(os.characters.get(1)!, lead.col, lead.row);
+  const helpers = Array.from({ length: count }, (_, i) =>
     os.characters.get(os.addSubagent(1, `tool-${i}`))!,
   );
   run(os, 5);
+  return { os, tiles: helpers.map((h) => ({ col: h.tileCol, row: h.tileRow })) };
+}
 
-  const tiles = new Set(helpers.map((h) => `${h.tileCol},${h.tileRow}`));
-  assert.equal(tiles.size, 8);
-  for (const h of helpers) assert.equal(distance(h, lead), 1);
+test('helpers stand where no label covers another', () => {
+  const lead = { col: 10, row: 5 };
+  const { tiles } = officeWithHelpers(floorLayout(), lead, 4);
+
+  const all = [lead, ...tiles];
+  all.forEach((a, i) => {
+    for (const b of all.slice(i + 1)) {
+      const isClear =
+        Math.abs(a.col - b.col) >= LABEL_CLEARANCE_COLS ||
+        Math.abs(a.row - b.row) >= LABEL_CLEARANCE_ROWS;
+      assert.ok(isClear, `${JSON.stringify(a)} and ${JSON.stringify(b)}`);
+    }
+  });
+});
+
+test('a crowd of helpers still gets a tile each near the lead', () => {
+  const lead = { col: 10, row: 5 };
+  const { tiles } = officeWithHelpers(floorLayout(), lead, 20);
+
+  assert.equal(new Set(tiles.map((t) => `${t.col},${t.row}`)).size, 20);
+  for (const t of tiles) {
+    const away = Math.max(Math.abs(t.col - lead.col), Math.abs(t.row - lead.row));
+    assert.ok(away > 0 && away <= HELPER_FOLLOW_RADIUS_TILES);
+  }
+});
+
+test('helpers never stand through the door in the next room', () => {
+  const layout = floorLayout();
+  const wallCol = 8;
+  for (let row = 0; row < layout.rows; row++) {
+    if (row !== 3) layout.tiles[row * layout.cols + wallCol] = TileType.WALL;
+  }
+  const { tiles } = officeWithHelpers(layout, { col: 6, row: 5 }, 4);
+
+  for (const t of tiles) assert.ok(t.col < wallCol, `stood at ${t.col},${t.row}`);
 });

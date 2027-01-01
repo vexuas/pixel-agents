@@ -107,6 +107,19 @@ export function findPath(
   return [];
 }
 
+/** Whether no wall or void stands on the straight line between two tiles. */
+export function isInSight(from: TilePos, to: TilePos, tileMap: TileType[][]): boolean {
+  const samples = 2 * Math.max(Math.abs(to.col - from.col), Math.abs(to.row - from.row));
+  for (let i = 1; i < samples; i++) {
+    const col = Math.round(from.col + ((to.col - from.col) * i) / samples);
+    const row = Math.round(from.row + ((to.row - from.row) * i) / samples);
+    if (!isWalkable(col, row, tileMap, NOTHING_BLOCKED)) return false;
+  }
+  return true;
+}
+
+const NOTHING_BLOCKED: Set<string> = new Set();
+
 /** Steps from `from` to every walkable tile it reaches (BFS, 4-connected, as findPath walks),
  *  keyed `"col,row"`. `from` itself may be blocked — a seat is a chair tile. */
 export function walkDistances(

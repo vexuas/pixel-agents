@@ -25,7 +25,10 @@ export const WANDER_MOVES_BEFORE_REST_MAX = 6;
 export const SEAT_REST_MIN_SEC = 120.0;
 export const SEAT_REST_MAX_SEC = 240.0;
 /** A helper (sub-agent) stays within this many tiles of its lead, any direction. */
-export const HELPER_FOLLOW_RADIUS_TILES = 2;
+export const HELPER_FOLLOW_RADIUS_TILES = 6;
+/** Two characters closer than this in both directions have labels that cover each other. */
+export const LABEL_CLEARANCE_COLS = 5;
+export const LABEL_CLEARANCE_ROWS = 3;
 /** A helper between two tool calls keeps sitting; it stands only after waiting this long. */
 export const HELPER_STAND_UP_DELAY_SEC = 3;
 
