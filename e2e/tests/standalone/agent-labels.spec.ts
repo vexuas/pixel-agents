@@ -206,7 +206,6 @@ function writeTranscript(
 ): string {
   const dir = getClaudeProjectDir(standalone.tmpHome, standalone.workspaceDir);
   fs.mkdirSync(dir, { recursive: true });
-  fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${sessionId}.jsonl`);
   fs.writeFileSync(file, records.map((record) => `${JSON.stringify(record)}\n`).join(''));
   return file;

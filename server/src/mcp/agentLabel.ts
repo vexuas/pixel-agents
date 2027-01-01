@@ -9,14 +9,15 @@ import { agentLabelOf } from '../../../core/src/agentLabel.js';
 import { getCharacterProfiles } from '../characterProfilesStore.js';
 import type { AgentState } from '../types.js';
 
-/** An agent's label: its Nickname, else the name of the character it wears,
- *  else its Directory; null when it has none of them. */
+/** An agent's label: its Nickname, else its session's title, else the name of
+ *  the character it wears, else its Directory; null when it has none of them. */
 export function agentLabel(
-  agent: Pick<AgentState, 'nickname' | 'palette' | 'directoryName'>,
+  agent: Pick<AgentState, 'nickname' | 'title' | 'palette' | 'directoryName'>,
 ): string | null {
   const character = agent.palette === undefined ? undefined : getCharacterProfiles()[agent.palette];
   return agentLabelOf({
     nickname: agent.nickname,
+    title: agent.title,
     characterName: character?.name,
     directoryName: agent.directoryName,
   });

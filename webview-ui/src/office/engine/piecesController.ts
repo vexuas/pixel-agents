@@ -152,10 +152,11 @@ export class PiecesController {
 
   /**
    * What the office knows about a piece, for core's pieceView: the agent working
-   * at it, named by core's agentLabelOf (Nickname, else its session's title, else its
-   * character's name, else its Directory), its panel in use — its live PC shell, named by its Directory
-   * (or "Home") — and where a new one may open: the Directories mapped to the Area
-   * it stands in (core's piecePlaces, as the server resolves an open).
+   * at it, named by core's agentLabelOf (Nickname, else its session's title, else
+   * its character's name, else its Directory), its panel in use — its live PC
+   * shell, named by its Directory (or "Home") — and where a new one may open: the
+   * Directories mapped to the Area it stands in (core's piecePlaces, as the
+   * server resolves an open).
    */
   facts(uid: string, readOnly: boolean): PieceFacts {
     return { ...this.usesNow()(uid), places: this.places(uid), readOnly };
