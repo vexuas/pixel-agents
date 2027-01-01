@@ -325,6 +325,11 @@ export class AgentRuntime {
     this.moves.relocate(agentId, where);
   }
 
+  /** End an agent's turn, as its Stop hook would. */
+  endAgentTurn(agentId: number): void {
+    this.hookEventHandler.endTurn(agentId);
+  }
+
   /** Register an agent with the hook event handler for session->agent mapping. */
   registerAgent(sessionId: string, agentId: number): void {
     this.hookEventHandler.registerAgent(sessionId, agentId);
