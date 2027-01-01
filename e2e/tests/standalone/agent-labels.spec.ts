@@ -1,12 +1,15 @@
+import fs from 'node:fs';
 import path from 'node:path';
 
-import type { Page } from '@playwright/test';
+import type { Page, WebSocketRoute } from '@playwright/test';
 
 import { expect, test } from '../../fixtures/standalone';
 import {
   askUserQuestion,
   idlePrompt,
   sendHookEvent,
+  sessionEndClear,
+  sessionStartClear,
   sessionStartStartup,
   stop,
 } from '../../helpers/hooks';
@@ -18,6 +21,7 @@ import {
   getOverlayByText,
   selectCharacter,
 } from '../../helpers/office';
+import { getClaudeProjectDir } from '../../helpers/team';
 import { getLaunchDrawer, setSettings } from '../../helpers/webview';
 
 /** The agents' characters in the office (the greeter aside). */
@@ -191,6 +195,110 @@ test.describe('Standalone / an agent with a session title', () => {
       'Refactor the parser',
       { timeout: 10_000 },
     );
+  });
+});
+
+/** A transcript for a session the office didn't launch, holding `records`. */
+function writeTranscript(
+  standalone: { tmpHome: string; workspaceDir: string },
+  sessionId: string,
+  records: object[],
+): string {
+  const dir = getClaudeProjectDir(standalone.tmpHome, standalone.workspaceDir);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, `${sessionId}.jsonl`);
+  fs.writeFileSync(file, records.map((record) => `${JSON.stringify(record)}\n`).join(''));
+  return file;
+}
+
+test.describe('Standalone / a session title after the office is open', () => {
+  test('a rename reaches the open card @area:standalone', async ({ page, standalone }) => {
+    await setSettings(page, { watchAllSessions: true });
+    const sessionId = 'standalone-renamed-session';
+    const transcript = writeTranscript(standalone, sessionId, [
+      { type: 'ai-title', aiTitle: 'Refactor the parser' },
+    ]);
+    const hooks = standalone.hookServerConfig;
+    await sendHookEvent(hooks, sessionStartStartup(sessionId, standalone.workspaceDir, transcript));
+    await sendHookEvent(hooks, stop(sessionId));
+    await expect(page.getByTitle('Agent 1 · Refactor the parser')).toBeVisible({ timeout: 10_000 });
+
+    // Renamed while idle: nothing else about the agent changes.
+    fs.appendFileSync(
+      transcript,
+      `${JSON.stringify({ type: 'custom-title', customTitle: 'Parser work' })}\n`,
+    );
+
+    await expect(page.getByTitle('Agent 1 · Parser work')).toBeVisible({ timeout: 10_000 });
+  });
+
+  test('an office that reconnects drops a title cleared while it was away @area:standalone', async ({
+    page,
+    standalone,
+  }) => {
+    await setSettings(page, {
+      watchAllSessions: true,
+      labelsAtRest: true,
+      labelParts: { resting: ['Name'], hovered: ['Name'] },
+    });
+
+    // A second office whose socket the test can cut.
+    const other = await page.context().newPage();
+    let isAway = false;
+    let socket: WebSocketRoute | undefined;
+    let connections = 0;
+    try {
+      await other.routeWebSocket(/\/ws/, (ws) => {
+        if (isAway) {
+          void ws.close();
+          return;
+        }
+        connections += 1;
+        socket = ws;
+        ws.connectToServer();
+      });
+      await other.goto(page.url());
+
+      const before = 'standalone-title-before-clear';
+      const hooks = standalone.hookServerConfig;
+      await sendHookEvent(
+        hooks,
+        sessionStartStartup(
+          before,
+          standalone.workspaceDir,
+          writeTranscript(standalone, before, [
+            { type: 'ai-title', aiTitle: 'Refactor the parser' },
+          ]),
+        ),
+      );
+      await sendHookEvent(hooks, stop(before));
+      const name = getAgentOverlays(other).first().getByTestId('agent-overlay-origin');
+      await expect(name).toHaveText('Refactor the parser', { timeout: 10_000 });
+
+      // The session is cleared while this office is away.
+      isAway = true;
+      await socket!.close();
+      const after = 'standalone-title-after-clear';
+      await sendHookEvent(hooks, sessionEndClear(before));
+      await sendHookEvent(
+        hooks,
+        sessionStartClear(after, standalone.workspaceDir, writeTranscript(standalone, after, [])),
+      );
+      // The office that stayed connected shows the server has cleared it.
+      await expect(getAgentOverlays(page).first().getByTestId('agent-overlay-origin')).toHaveText(
+        DEFAULT_CAST_NAME,
+        { timeout: 10_000 },
+      );
+      await expect(name).toHaveText('Refactor the parser');
+
+      isAway = false;
+      await expect.poll(() => connections, { timeout: 30_000 }).toBe(2);
+
+      await expect(name).toHaveText(DEFAULT_CAST_NAME, { timeout: 10_000 });
+    } finally {
+      await other.close();
+    }
   });
 });
 
