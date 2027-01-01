@@ -378,7 +378,8 @@ export function processTranscriptLine(
       if (hasToolUse) {
         cancelWaitingTimer(agentId, waitingTimers);
         agent.hadToolsInTurn = true;
-        agents.setAgentStatus(agentId, { active: true });
+        // The question's own line, read after its hook, is no answer to it.
+        if (!agent.awaitingAnswer) agents.setAgentStatus(agentId, { active: true });
         let hasNonExemptTool = false;
         for (const block of blocks) {
           if (block.type === 'tool_use' && block.id) {
