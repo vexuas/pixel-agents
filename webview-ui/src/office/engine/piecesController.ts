@@ -34,6 +34,7 @@ import type {
   Seat,
 } from '../types.js';
 import { CharacterState, TILE_SIZE } from '../types.js';
+import { isWorking } from './characters.js';
 
 /** Where a pointer on furniture is used: a read-only office offers no click. */
 export interface PieceContext {
@@ -382,7 +383,7 @@ export class PiecesController {
       const piece = workstations.get(ch.seatId);
       if (!piece) continue;
       if (ch.matrixEffect !== 'despawn' && !seated.has(piece)) seated.set(piece, ch);
-      if (!ch.isActive || ch.state !== CharacterState.TYPE || ch.matrixEffect) continue;
+      if (!isWorking(ch) || ch.state !== CharacterState.TYPE || ch.matrixEffect) continue;
       const seat = seats.get(ch.seatId);
       if (!seat || ch.tileCol !== seat.seatCol || ch.tileRow !== seat.seatRow) continue;
       atWork.set(piece, ch);

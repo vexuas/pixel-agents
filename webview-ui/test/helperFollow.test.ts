@@ -1,7 +1,8 @@
 /**
  * Helpers (sub-agents) stay with their lead.
  *
- * A helper has no chair. It used to wander like an idle agent, then sit down to
+ * A helper borrows a free computer in its lead's room, and stands by its lead
+ * when there is none. It used to wander like an idle agent, then sit down to
  * work wherever the wander had left it — rooms away from its lead. Now it never
  * wanders: it keeps within HELPER_FOLLOW_RADIUS_TILES of its lead, in the same
  * room and clear of other labels, walks back when the lead moves, and sits
@@ -205,4 +206,109 @@ test('helpers never stand through the door in the next room', () => {
   const { tiles } = officeWithHelpers(layout, { col: 6, row: 5 }, 4);
 
   for (const t of tiles) assert.ok(t.col < wallCol, `stood at ${t.col},${t.row}`);
+});
+
+function addDesk(os: OfficeState, uid: string, col: number, row: number): void {
+  os.seats.set(uid, {
+    uid,
+    seatCol: col,
+    seatRow: row,
+    facingDir: Direction.RIGHT,
+    assigned: false,
+  });
+  os.seatWorkstations.set(uid, `pc-${uid}`);
+}
+
+function officeWithLeadAt(layout: OfficeLayout, col: number, row: number): OfficeState {
+  const os = new OfficeState(layout);
+  os.addAgent(1, undefined, undefined, undefined, true);
+  teleport(os.characters.get(1)!, col, row);
+  return os;
+}
+
+test('a helper works at the closest free computer', () => {
+  const os = officeWithLeadAt(floorLayout(), 3, 5);
+  addDesk(os, 'far', 3, 10);
+  addDesk(os, 'near', 3, 8);
+  const helper = os.characters.get(os.addSubagent(1, 'tool-1'))!;
+  helper.isActive = true;
+  run(os, 5);
+
+  assert.equal(helper.seatId, 'near');
+  assert.deepEqual([helper.tileCol, helper.tileRow, helper.dir], [3, 8, Direction.RIGHT]);
+  assert.equal(helper.state, CharacterState.TYPE);
+});
+
+test('a helper passes over a closer computer where its label would cover another', () => {
+  const os = officeWithLeadAt(floorLayout(), 3, 5);
+  addDesk(os, 'covering', 5, 5);
+  addDesk(os, 'clear', 8, 5);
+
+  assert.equal(os.characters.get(os.addSubagent(1, 'tool-1'))!.seatId, 'clear');
+});
+
+test('a helper stands by its lead once every computer is taken', () => {
+  const os = officeWithLeadAt(floorLayout(), 3, 5);
+  addDesk(os, 'only', 5, 5);
+  os.addSubagent(1, 'tool-1');
+  const second = os.characters.get(os.addSubagent(1, 'tool-2'))!;
+  run(os, 5);
+
+  assert.equal(second.seatId, null);
+  assert.ok(distance(second, os.characters.get(1)!) <= HELPER_FOLLOW_RADIUS_TILES);
+});
+
+test('a finished helper leaves its computer free for the next one', () => {
+  const os = officeWithLeadAt(floorLayout(), 3, 5);
+  addDesk(os, 'only', 5, 5);
+  os.addSubagent(1, 'tool-1');
+  os.removeSubagent(1, 'tool-1');
+
+  assert.equal(os.characters.get(os.addSubagent(1, 'tool-2'))!.seatId, 'only');
+});
+
+test('a helper leaves a computer in the next room alone', () => {
+  const layout = floorLayout();
+  for (let row = 0; row < layout.rows; row++) layout.tiles[row * layout.cols + 5] = TileType.WALL;
+  const os = officeWithLeadAt(layout, 3, 5);
+  addDesk(os, 'next-room', 7, 5);
+
+  assert.equal(os.characters.get(os.addSubagent(1, 'tool-1'))!.seatId, null);
+});
+
+test('a helper gives up its computer when its lead moves away', () => {
+  const os = officeWithLeadAt(floorLayout(), 3, 5);
+  addDesk(os, 'only', 5, 5);
+  const helper = os.characters.get(os.addSubagent(1, 'tool-1'))!;
+  run(os, 2);
+  const lead = os.characters.get(1)!;
+  lead.isActive = true;
+  teleport(lead, 17, 5);
+  run(os, 10);
+
+  assert.equal(os.seats.get('only')!.assigned, false);
+  assert.ok(distance(helper, lead) <= HELPER_FOLLOW_RADIUS_TILES);
+});
+
+test('a helper is back at its own computer after a reconnect', () => {
+  const os = officeWithLeadAt(floorLayout(), 3, 5);
+  addDesk(os, 'near', 3, 8);
+  addDesk(os, 'far', 3, 11);
+  os.addSubagent(1, 'tool-1');
+  os.addSubagent(1, 'tool-2');
+  os.detachSubagentsForResync();
+
+  assert.equal(os.characters.get(os.addSubagent(1, 'tool-2'))!.seatId, 'far');
+  assert.equal(os.characters.get(os.addSubagent(1, 'tool-1'))!.seatId, 'near');
+});
+
+test('a teammate sits in its own room before a closer seat behind a wall', () => {
+  const layout = floorLayout();
+  for (let row = 0; row < layout.rows; row++) layout.tiles[row * layout.cols + 5] = TileType.WALL;
+  const os = officeWithLeadAt(layout, 4, 5);
+  addDesk(os, 'next-room', 6, 5);
+  addDesk(os, 'own-room', 1, 5);
+  os.addAgent(2, undefined, undefined, undefined, true, undefined, 1);
+
+  assert.equal(os.characters.get(2)!.seatId, 'own-room');
 });

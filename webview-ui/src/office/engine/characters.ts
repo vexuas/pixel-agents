@@ -460,7 +460,7 @@ function atHome(at: Tile, home: Tile): boolean {
 }
 
 /**
- * A helper (sub-agent) for one frame. It has no chair and never wanders: it
+ * A helper (sub-agent) with no chair, for one frame. It never wanders: it
  * stays around `home` — its lead's seat, or the lead itself when the lead has
  * no seat — walks back when home moves, and settles there facing the way its
  * lead does (`facing`): sitting while it works (in the air: there is no chair
@@ -521,13 +521,31 @@ export function updateHelper(
   }
 }
 
+/** A helper at a workstation for one frame: it stays in the chair until its
+ *  task is done, and its typing stops by itself while it waits. */
+export function updateSeatedHelper(ch: Character, dt: number, seat: Seat): void {
+  ch.helperIdleSec = ch.isActive ? 0 : ch.helperIdleSec + dt;
+  ch.state = CharacterState.TYPE;
+  ch.dir = seat.facingDir;
+  ch.frameTimer += dt;
+  if (ch.frameTimer >= TYPE_FRAME_DURATION_SEC) {
+    ch.frameTimer -= TYPE_FRAME_DURATION_SEC;
+    ch.frame = (ch.frame + 1) % 2;
+  }
+}
+
 /** Sitting while working, standing while waiting. The gap between two tool
  *  calls is not waiting: standing up and sitting back down every few seconds
  *  swaps the seated sprite for the standing one and back, so a helper stands
  *  only once it has been idle for HELPER_STAND_UP_DELAY_SEC. */
 function wantsState(ch: Character): CharacterState {
-  const working = ch.isActive || ch.helperIdleSec < HELPER_STAND_UP_DELAY_SEC;
-  return working ? CharacterState.TYPE : CharacterState.IDLE;
+  return isWorking(ch) ? CharacterState.TYPE : CharacterState.IDLE;
+}
+
+/** Whether a character is at its work: a helper still is through the short gap
+ *  between two tool calls. */
+export function isWorking(ch: Character): boolean {
+  return ch.isActive || (ch.isSubagent && ch.helperIdleSec < HELPER_STAND_UP_DELAY_SEC);
 }
 
 /** Stop on the current tile, facing the lead's way, in the pose the helper's work calls for. */
@@ -547,9 +565,9 @@ function settle(ch: Character, facing: Direction | null): void {
 export function getCharacterSprite(ch: Character, sprites: CharacterSprites): SpriteData {
   switch (ch.state) {
     case CharacterState.TYPE:
-      // Resting in its chair (a turn over, or back from wandering). Helpers have no
-      // chair: they stand once idle, and keep typing through the gaps between tools.
-      if (!ch.isActive && !ch.isSubagent) return sprites.seated[ch.dir];
+      // Resting in its chair (a turn over, or back from wandering). A helper with
+      // no chair stands once idle instead.
+      if (!isWorking(ch)) return sprites.seated[ch.dir];
       if (isReadingTool(ch.currentTool)) {
         return sprites.reading[ch.dir][ch.frame % 2];
       }
