@@ -20,11 +20,30 @@ import { CONVERSATION_TITLE_MAX_CHARS, CONVERSATION_TITLE_SCAN_BYTES } from './c
  * window's edge fails to parse and is skipped.
  */
 export function conversationTitle(transcriptPath: string): string | undefined {
+  const { custom, ai, prompt } = titlesOf(transcriptPath);
+  const title = custom ?? ai ?? prompt;
+  return title ? clip(title) : undefined;
+}
+
+/** The session's title proper: a rename or a generated one, never the prompt. */
+export function sessionTitle(transcriptPath: string): string | undefined {
+  const { custom, ai } = titlesOf(transcriptPath);
+  const title = custom ?? ai;
+  return title ? clip(title) : undefined;
+}
+
+/** Whether a transcript record names its session. */
+export function isTitleRecord(record: unknown): boolean {
+  return isRecord(record) && (record.type === 'custom-title' || record.type === 'ai-title');
+}
+
+/** The newest title of each kind in the file's tail, then its head. */
+function titlesOf(transcriptPath: string): Titles {
   let fd: number;
   try {
     fd = fs.openSync(transcriptPath, 'r');
   } catch {
-    return undefined;
+    return {};
   }
   try {
     const size = fs.fstatSync(fd).size;
@@ -34,10 +53,13 @@ export function conversationTitle(transcriptPath: string): string | undefined {
       late.custom === undefined && size > CONVERSATION_TITLE_SCAN_BYTES
         ? titlesIn(readChunk(fd, 0, CONVERSATION_TITLE_SCAN_BYTES))
         : {};
-    const title = late.custom ?? early.custom ?? late.ai ?? early.ai ?? late.prompt ?? early.prompt;
-    return title ? clip(title) : undefined;
+    return {
+      custom: late.custom ?? early.custom,
+      ai: late.ai ?? early.ai,
+      prompt: late.prompt ?? early.prompt,
+    };
   } catch {
-    return undefined;
+    return {};
   } finally {
     fs.closeSync(fd);
   }

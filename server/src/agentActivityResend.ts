@@ -10,6 +10,7 @@ import { hasPromotedBackgroundAgent } from './teamUtils.js';
  * 3. Background tools with runInBackground + isTeammateSpawn flags, skipping promoted spawns
  * 4. Waiting or active status
  * 5. Context usage
+ * 6. Session title
  */
 export function resendAgentActivity(
   send: (message: Record<string, unknown>) => void,
@@ -90,5 +91,8 @@ export function resendAgentActivity(
         maxContextTokens: agent.maxContextTokens,
       });
     }
+
+    // 6. Session title
+    if (agent.title) send({ type: 'agentTitleChanged', id, title: agent.title });
   }
 }

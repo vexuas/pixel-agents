@@ -427,6 +427,12 @@ export interface HookProvider {
    *  recent conversations; undefined = this provider names no conversations
    *  (and is never asked to resume one). */
   conversationTitle?(transcriptPath: string): string | undefined;
+
+  /** The title the session was given or renamed to, never a prompt: what its
+   *  agent is named by. `isTitleRecord` says which transcript records can
+   *  change it. */
+  sessionTitle?(transcriptPath: string): string | undefined;
+  isTitleRecord?(record: unknown): boolean;
   /** This CLI's own messaging between its running sessions (Claude: the
    *  SendMessage tool, which leaves a message in another session's inbox for it
    *  to read at its next turn). The office cannot send through it (only a
