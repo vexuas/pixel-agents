@@ -1,3 +1,4 @@
+import { agentLabelOf } from '../../../core/src/agentLabel.js';
 import type { AgentWorktree } from '../../../core/src/messages.js';
 import { CARD_CONTEXT_BAR_HEIGHT_PX, CARD_MUGSHOT_CROP_TOP_ROW } from '../constants.js';
 import { ContextBar } from '../office/ContextBar.js';
@@ -17,6 +18,8 @@ export interface AgentAppearance {
   worktree?: AgentWorktree;
   /** The Nickname it was launched with: in the title, after the agent's number. */
   nickname?: string;
+  /** Its session's title: in the title too, when it has no Nickname. */
+  title?: string;
 }
 
 /** Agent activity reflected by the tab's status dot. */
@@ -53,13 +56,14 @@ export function AgentCard({
   onClose,
 }: AgentCardProps) {
   const contextUsed = useAgentContextUsed(agentId);
+  const name = agentLabelOf({ nickname: appearance.nickname, title: appearance.title });
   return (
     <div
       className={`group relative pointer-events-auto flex items-stretch gap-1 p-1 cursor-pointer border-2 shrink-0 ${CARD_VARIANT[variant]}`}
       onClick={() => onSelect(agentId)}
       title={[
         `Agent ${agentId}`,
-        ...(appearance.nickname ? [appearance.nickname] : []),
+        ...(name ? [name] : []),
         ...(appearance.worktree ? [`worktree ${appearance.worktree.branch}`] : []),
       ].join(' · ')}
     >

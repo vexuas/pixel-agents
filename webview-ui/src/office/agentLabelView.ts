@@ -61,9 +61,10 @@ export interface AgentLabelFacts {
   /** Its team role, LEAD or a teammate's name; none outside a team. */
   teamRole: { text: string; lead: boolean } | null;
   directory: string | null;
-  /** Its Nickname, and the name of the character it wears: the name part
-   *  is the first of them (`agentLabelName`), as on its card. */
+  /** Its Nickname, its session's title and the name of the character it
+   *  wears: the name part is the first of them (`agentLabelName`). */
   nickname: string | null;
+  title: string | null;
   characterName: string | null;
   /** Its worktree's branch, when it works in one. */
   branch: string | null;
@@ -100,11 +101,15 @@ export interface AgentLabelView {
   opacity: number;
 }
 
-/** The name part's text: core's agentLabelOf (the Nickname, else the
- *  character's name, as the agent card names it) without its Directory
- *  fallback, the Directory being a part of its own. */
+/** The name part's text: core's agentLabelOf (the Nickname, else the session's
+ *  title, else the character's name) without its Directory fallback, the
+ *  Directory being a part of its own. */
 export function agentLabelName(facts: AgentLabelFacts): string | null {
-  return agentLabelOf({ nickname: facts.nickname, characterName: facts.characterName });
+  return agentLabelOf({
+    nickname: facts.nickname,
+    title: facts.title,
+    characterName: facts.characterName,
+  });
 }
 
 /** What `facts`' label shows under `setting`, looked at as `look`; null = no label. */

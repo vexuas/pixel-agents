@@ -152,8 +152,8 @@ export class PiecesController {
 
   /**
    * What the office knows about a piece, for core's pieceView: the agent working
-   * at it, named by core's agentLabelOf (Nickname, else its character's name, else
-   * its Directory), its panel in use — its live PC shell, named by its Directory
+   * at it, named by core's agentLabelOf (Nickname, else its session's title, else its
+   * character's name, else its Directory), its panel in use — its live PC shell, named by its Directory
    * (or "Home") — and where a new one may open: the Directories mapped to the Area
    * it stands in (core's piecePlaces, as the server resolves an open).
    */
@@ -400,13 +400,14 @@ export class PiecesController {
     return areaDirectories(area, named, this.deps.areaMappings()).map((d) => d.name);
   }
 
-  /** How a Message names agent `id` (its character's name, else its
-   *  Directory: never its Nickname), or null when it isn't here. */
+  /** How a Message names agent `id` (its session's title, else its character's
+   *  name, else its Directory: never its Nickname), or null when it isn't here. */
   nameOf(id: number): string | null {
     const ch = this.deps.characters.get(id);
     if (!ch) return null;
     return (
       agentLabelOf({
+        title: ch.title,
         characterName: this.characterName(ch.palette),
         directoryName: ch.directoryName,
       }) ?? UNNAMED_AGENT_LABEL
@@ -418,6 +419,7 @@ export class PiecesController {
     return (
       agentLabelOf({
         nickname: ch.nickname,
+        title: ch.title,
         characterName: this.characterName(ch.palette),
         directoryName: ch.directoryName,
       }) ?? UNNAMED_AGENT_LABEL

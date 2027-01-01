@@ -954,6 +954,12 @@ export class OfficeState {
     if (ch) ch.nickname = nickname;
   }
 
+  /** Give an agent its session's title (or none). */
+  setAgentTitle(agentId: number, title: string | undefined): void {
+    const ch = this.characters.get(agentId);
+    if (ch) ch.title = title;
+  }
+
   /** Give an agent a new look (its character moved in the list); its sub-agents wear it too. */
   setAgentLook(agentId: number, palette: number, repeat: number): void {
     for (const ch of this.characters.values()) {

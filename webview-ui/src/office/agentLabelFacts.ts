@@ -111,6 +111,7 @@ export function agentLabelFactsOf(ch: Character, input: AgentLabelFactsInput): A
     teamRole: teamRole ? { text: teamRole, lead: !!ch.isTeamLead } : null,
     directory: ch.directoryName || null,
     nickname: ch.nickname || null,
+    title: ch.title || null,
     characterName: characterNameOf(ch.palette) || null,
     branch: ch.worktree?.branch ?? null,
     // Every agent gets one — lead, teammate, adopted, headless — as soon as the

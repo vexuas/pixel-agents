@@ -10,6 +10,7 @@ import {
   sessionStartStartup,
   stop,
 } from '../../helpers/hooks';
+import { arrangeNextClaudeInvocation, claudeScenario } from '../../helpers/mock-claude';
 import {
   expectOverlayCount,
   expectOverlayVisible,
@@ -17,7 +18,7 @@ import {
   getOverlayByText,
   selectCharacter,
 } from '../../helpers/office';
-import { setSettings } from '../../helpers/webview';
+import { getLaunchDrawer, setSettings } from '../../helpers/webview';
 
 /** The agents' characters in the office (the greeter aside). */
 function agentCount(page: Page): Promise<number> {
@@ -157,6 +158,39 @@ test.describe('Standalone / agent labels at rest', () => {
     await selectCharacter(page, Number(await label.getAttribute('data-agent-id')));
     await expect(box).toHaveCSS('opacity', '1');
     await expect(label.getByTestId('agent-overlay-origin')).toHaveText(DEFAULT_CAST_NAME);
+  });
+});
+
+test.describe('Standalone / an agent with a session title', () => {
+  test.skip(process.platform === 'win32', 'PTY spawn of the .cmd mock shim is untested on Windows');
+  test.use({ standaloneOptions: { mockClaude: true } });
+
+  test("its label names it by the session's title @area:standalone", async ({
+    page,
+    standalone,
+  }) => {
+    await setSettings(page, {
+      labelsAtRest: true,
+      labelParts: { resting: ['Name'], hovered: ['Name'] },
+    });
+    await arrangeNextClaudeInvocation(
+      standalone.tmpHome,
+      claudeScenario('titled agent')
+        .at(300)
+        .appendJsonl({ type: 'ai-title', aiTitle: 'Refactor the parser' })
+        .holdOpenFor(60_000)
+        .build(),
+    );
+
+    await page.getByRole('button', { name: 'New agent' }).click();
+    await getLaunchDrawer(page)
+      .getByRole('button', { name: path.basename(standalone.workspaceDir), exact: true })
+      .click();
+
+    await expect(getAgentOverlays(page).first().getByTestId('agent-overlay-origin')).toHaveText(
+      'Refactor the parser',
+      { timeout: 10_000 },
+    );
   });
 });
 
