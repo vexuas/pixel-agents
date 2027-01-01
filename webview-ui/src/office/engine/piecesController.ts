@@ -416,8 +416,11 @@ export class PiecesController {
     );
   }
 
-  /** How the office names an agent to the user (core's agentLabelOf). */
+  /** How the office names an agent to the user (core's agentLabelOf). A
+   *  sub-agent goes by its task, or by its lead when the task has no name. */
   private agentName(ch: Character): string {
+    const lead = ch.parentAgentId !== null && this.deps.characters.get(ch.parentAgentId);
+    if (ch.isSubagent && !ch.title && lead) return this.agentName(lead);
     return (
       agentLabelOf({
         nickname: ch.nickname,

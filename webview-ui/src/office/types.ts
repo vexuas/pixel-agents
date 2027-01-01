@@ -204,7 +204,7 @@ export interface Character extends Blinker {
   /** The Nickname it was launched with: shown after its Directory on its label
    *  and card. Only a label (a Teammate's name is `agentName`). */
   nickname?: string;
-  /** Its session's title, when the CLI has given it one. */
+  /** Its session's title, when the CLI has given it one; a sub-agent's task. */
   title?: string;
   /** Headless agent: adopted from outside the office, so there is no terminal to
    *  focus. Rendered translucent. Teammates and sub-agents are never headless —
