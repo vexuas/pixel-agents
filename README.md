@@ -4,6 +4,10 @@ I run a few Claude Code sessions at once in [cmux](https://github.com/manaflow-a
 
 So this is a fork with a few changes to make the two line up. For everything else, like features, the layout editor and troubleshooting, the [original README](https://github.com/pixel-agents-hq/pixel-agents#readme) is the place to go.
 
+![A pixel office with five rooms and a lounge, and subagents working at computers near their session](docs/office.png)
+
+That's with pretend sessions and the room layout from my ai-toolkit (link further down).
+
 ## What we changed
 
 - **Names:** each character is named after its session's title, the same one cmux shows. Rename the session and the character follows.
