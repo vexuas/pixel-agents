@@ -12,7 +12,7 @@ That's with pretend sessions and the room layout from my ai-toolkit (link furthe
 
 - **Names:** each character is named after its session's title, the same one cmux shows. Rename the session and the character follows.
 - **Subagents:** they keep their task name over their head, so we don't have to hover to see who is doing what.
-- **Desks:** subagents sit at a free computer in the same room as their session, and pick one where their name doesn't cover somebody else's. If there's no computer left, they stand nearby.
+- **Desks:** subagents sit at a free computer in the same room as their session, and pick one where their name doesn't cover somebody else's. If there's no computer left, they stand nearby, and they give theirs up if a new session has nowhere to sit.
 - **Teammates:** they look for a seat in their lead's room first, before one behind a wall.
 - **Status:** with the new `--cmux` flag, waiting and finished follow what cmux says. Without it, a character could keep its "..." bubble after I'd already answered.
 - **Questions:** a session that's waiting on an answer stays waiting, instead of flipping back to working.
@@ -43,9 +43,9 @@ The first time, the office asks to add its hooks to `~/.claude/settings.json`. B
 
 The rest of my setup is in [ai-toolkit](https://github.com/vexuas/ai-toolkit/tree/main/laptop-setup/pixel-agents): a start script, how to dock the office in cmux, and a layout where each session gets its own room.
 
-## Pull in their updates
+## Update it
 
-We kept our changes small so this stays easy. Once per clone:
+We kept our changes small so pulling in the original's updates stays easy. Once per clone:
 
 ```bash
 git remote add upstream https://github.com/pixel-agents-hq/pixel-agents.git
@@ -55,14 +55,26 @@ git remote set-url --push upstream no-pushing-to-upstream
 Then whenever there's something new:
 
 ```bash
+git pull
 git fetch upstream
 git merge upstream/main
 npm install
 npm run build
 npm test
+git push
 ```
 
-If this README conflicts, keep ours with `git checkout --ours README.md`, then `git add README.md`. Restart the office when it's done.
+If this README conflicts, keep ours with `git checkout --ours README.md`, then `git add README.md`.
+
+Do that on one laptop only. The others get it, and any changes of our own, with:
+
+```bash
+git pull
+npm install
+npm run build
+```
+
+Either way, stop the office and start it again after. Starting a second one just reuses the one that's running.
 
 ## What's next
 
