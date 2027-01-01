@@ -465,6 +465,7 @@ function atHome(at: Tile, home: Tile): boolean {
  * no seat — walks back when home moves, and settles there facing the way its
  * lead does (`facing`): sitting while it works (in the air: there is no chair
  * under it), standing while it waits. `pickSpot` names a free tile near home.
+ * It also walks off a chair it had to give up, out of the new sitter's way.
  */
 export function updateHelper(
   ch: Character,
@@ -491,7 +492,8 @@ export function updateHelper(
     ch.path = [];
   }
 
-  if (home && !atHome({ col: ch.tileCol, row: ch.tileRow }, home)) {
+  const isOnChair = blockedTiles.has(`${ch.tileCol},${ch.tileRow}`);
+  if (home && (isOnChair || !atHome({ col: ch.tileCol, row: ch.tileRow }, home))) {
     const spot = pickSpot();
     const path = spot
       ? findPath(ch.tileCol, ch.tileRow, spot.col, spot.row, tileMap, blockedTiles)

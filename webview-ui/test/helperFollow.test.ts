@@ -217,6 +217,7 @@ function addDesk(os: OfficeState, uid: string, col: number, row: number): void {
     assigned: false,
   });
   os.seatWorkstations.set(uid, `pc-${uid}`);
+  os.blockedTiles.add(`${col},${row}`);
 }
 
 function officeWithLeadAt(layout: OfficeLayout, col: number, row: number): OfficeState {
@@ -300,6 +301,45 @@ test('a helper is back at its own computer after a reconnect', () => {
 
   assert.equal(os.characters.get(os.addSubagent(1, 'tool-2'))!.seatId, 'far');
   assert.equal(os.characters.get(os.addSubagent(1, 'tool-1'))!.seatId, 'near');
+});
+
+test('a helper gives its computer to a new session with nowhere to sit', () => {
+  const os = officeWithLeadAt(floorLayout(), 3, 5);
+  addDesk(os, 'only', 5, 5);
+  const helper = os.characters.get(os.addSubagent(1, 'tool-1'))!;
+  helper.isActive = true;
+  os.addAgent(2, undefined, undefined, undefined, true);
+  run(os, 5);
+
+  assert.equal(os.characters.get(2)!.seatId, 'only');
+  assert.equal(helper.seatId, null);
+  assert.ok(distance(helper, os.characters.get(2)!) > 0);
+});
+
+test('a computer a finished helper left goes to one new session only', () => {
+  const os = officeWithLeadAt(floorLayout(), 3, 5);
+  addDesk(os, 'only', 5, 5);
+  os.addSubagent(1, 'tool-1');
+  os.removeSubagent(1, 'tool-1');
+  os.addAgent(2, undefined, undefined, undefined, true);
+  os.addAgent(3, undefined, undefined, undefined, true);
+
+  assert.equal(os.characters.get(2)!.seatId, 'only');
+  assert.equal(os.characters.get(3)!.seatId, null);
+});
+
+test('a helper moves off its computer when a session took it during a reconnect', () => {
+  const os = officeWithLeadAt(floorLayout(), 3, 5);
+  addDesk(os, 'only', 5, 5);
+  os.addSubagent(1, 'tool-1');
+  os.detachSubagentsForResync();
+  os.addAgent(2, undefined, undefined, undefined, true);
+  const helper = os.characters.get(os.addSubagent(1, 'tool-1'))!;
+  helper.isActive = true;
+  run(os, 5);
+
+  assert.equal(os.characters.get(2)!.seatId, 'only');
+  assert.ok(distance(helper, os.characters.get(2)!) > 0);
 });
 
 test('a teammate sits in its own room before a closer seat behind a wall', () => {

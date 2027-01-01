@@ -353,7 +353,7 @@ export class OfficeState {
     // Second pass: assign remaining characters to free seats
     for (const ch of this.characters.values()) {
       if (ch.seatId || !takesSeat(ch)) continue;
-      const seatId = this.findFreeSeat(ch.directoryName);
+      const seatId = this.seatForAgent(ch.directoryName);
       if (seatId) {
         this.seats.get(seatId)!.assigned = true;
         ch.seatId = seatId;
@@ -609,8 +609,7 @@ export class OfficeState {
    * preserves pre-Areas single-stage behavior (skips Stage 1; Stage 2 picks
    * unzoned seats from a layout without `areaTiles`, which is every seat).
    */
-  private findFreeSeat(directoryName?: string): string | null {
-    const freeSeats = this.seatChoices();
+  private findFreeSeat(directoryName?: string, freeSeats = this.seatChoices()): string | null {
     if (freeSeats.length === 0) return null;
 
     const areaLabels = directoryName ? this.areaMappings[directoryName] : undefined;
@@ -633,6 +632,19 @@ export class OfficeState {
 
     // Stage 3 — any free seat.
     return this.pickFromSeats(freeSeats);
+  }
+
+  /** A free seat for an agent, or, when there is none, one a helper is using. */
+  private seatForAgent(directoryName?: string): string | null {
+    const free = this.findFreeSeat(directoryName);
+    if (free) return free;
+    const helpers = new Map<string, Character>();
+    for (const ch of this.characters.values()) {
+      if (ch.isSubagent && ch.seatId && ch.matrixEffect !== 'despawn') helpers.set(ch.seatId, ch);
+    }
+    const uid = this.findFreeSeat(directoryName, [...helpers.keys()]);
+    if (uid) helpers.get(uid)!.seatId = null;
+    return uid;
   }
 
   /** The way a lead's sub-agents face: its seat's way (how it sits to work),
@@ -749,7 +761,7 @@ export class OfficeState {
       seatId = this.closestSeatChoice(anchorAt.col, anchorAt.row);
     }
     if (!seatId) {
-      seatId = this.findFreeSeat(directoryName);
+      seatId = this.seatForAgent(directoryName);
     }
 
     let ch: Character;
