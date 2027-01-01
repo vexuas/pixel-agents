@@ -808,6 +808,13 @@ export class HookEventHandler {
     this.agents.setAgentStatus(agentId, { active: false, awaitingInput });
   }
 
+  /** End an agent's turn as its Stop hook would, for a signal from outside the
+   *  hooks (the cmux status sync). */
+  endTurn(agentId: number): void {
+    const agent = this.agents.get(agentId);
+    if (agent) this.markAgentWaiting(agent, agentId);
+  }
+
   /** Clean up timers and maps. Called when the extension disposes. */
   dispose(): void {
     this.sessionRouter.dispose();

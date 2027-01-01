@@ -61,6 +61,9 @@ export interface AgentState {
   /** The Nickname it was launched with (Pixel Office MCP): a label shown after
    *  its Directory, never a Teammate's name (`agentName`). */
   nickname?: string;
+  /** The title of its session (server/src/sessionTitle.ts). Read from the
+   *  transcript, never persisted. */
+  title?: string;
   /** The agent that launched this one through the Pixel Office MCP, and its
    *  first message's gist: told to the offices with its `agentCreated` only.
    *  Transient, never persisted. */

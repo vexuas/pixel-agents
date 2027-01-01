@@ -66,6 +66,11 @@ function runCli(args: string[]): Promise<{ code: number | null; stdout: string; 
 }
 
 describe('parseArgs', () => {
+  it('syncs with cmux only when asked to', () => {
+    expect(parseArgs([]).cmux).toBe(false);
+    expect(parseArgs(['--cmux']).cmux).toBe(true);
+  });
+
   // 1. No --port -> ephemeral default (unset), never a hardcoded port
   it('defaults port to undefined (ephemeral) when --port is omitted', () => {
     const args = parseArgs([]);

@@ -38,7 +38,7 @@ A character drawn translucent because its agent is headless — the visual short
 _Avoid_: faded, dimmed, transparent, inactive (that's a status)
 
 **Sub-agent**:
-An unnamed piece of delegated work spawned by an agent, visualized with its own character near its parent — around it, not in a seat. Not an Agent (no session of its own) and not a Teammate (no name). It exists only for the duration of its task, which may outlive the parent's turn. Having no name is what makes it a sub-agent.
+An unnamed piece of delegated work spawned by an agent, visualized with its own character near its parent: at a free computer in the same room, or standing when there is none. The seat is only borrowed, an agent that needs one gets it. Not an Agent (no session of its own) and not a Teammate (no name). It exists only for the duration of its task, which may outlive the parent's turn. Having no name is what makes it a sub-agent.
 _Avoid_: subtask (UI label prefix only)
 
 **Team**:
@@ -172,7 +172,7 @@ The inactive form where the agent asked the user something and is blocked on a r
 The inactive form where the agent is blocked until the user approves a tool use. Unlike the other two forms, it can occur mid-turn.
 
 **Agent label**:
-The small box over a character saying who its agent is and what it is doing: the activity label, with the parts the user chose to show around it (status dot, the agent's name as its card gives it, team role, Directory, worktree branch) and the context gauge under it. It has a short resting form, shown in the statuses the user chose, and a full form shown while the character is hovered or selected. A sub-agent's is only its task's title, shown while hovered or selected.
+The small box over a character saying who its agent is and what it is doing: the activity label, with the parts the user chose to show around it (status dot, the agent's name as its card gives it, team role, Directory, worktree branch) and the context gauge under it. It has a short resting form, shown in the statuses the user chose, and a full form shown while the character is hovered or selected. A sub-agent's shows its task's title, at rest in those same statuses too.
 _Avoid_: status label, overlay, tooltip, card (that's the card bar's)
 
 **Activity label**:

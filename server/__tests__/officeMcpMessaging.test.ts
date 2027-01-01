@@ -97,6 +97,20 @@ describe('Messages (composed server, mock-claude in a PTY)', () => {
     ]);
   });
 
+  it("tags a message with the sender's session title once it has one", async () => {
+    const a = await launch();
+    const b = await launch();
+    await settled(a.client, b.id);
+    h.store.get(a.id)!.title = 'Refactor the parser';
+
+    await sendMessage(a.client, { to: [b.id], text: 'hello' });
+
+    await waitFor(() => typed(b).length >= 1, 'the message');
+    expect(typed(b)[0]).toBe(
+      `${ESC}[200~[From Refactor the parser, agent ${a.id}] hello${ESC}[201~`,
+    );
+  });
+
   it('presses each named key as its bytes, bare and one write per key', async () => {
     const a = await launch();
     const b = await launch();

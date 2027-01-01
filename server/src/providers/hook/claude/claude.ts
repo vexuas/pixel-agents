@@ -31,7 +31,7 @@ import {
   CLAUDE_SUBAGENT_TOOLS,
   CLAUDE_TERMINAL_NAME_PREFIX,
 } from './constants.js';
-import { conversationTitle } from './conversationTitle.js';
+import { conversationTitle, isTitleRecord, sessionTitle } from './conversationTitle.js';
 import { isInheritedClaudeSessionEnv } from './sessionEnv.js';
 import { claudeSessionMessaging } from './sessionMessaging.js';
 import { claudeSkillPackaging } from './skillPackaging.js';
@@ -546,6 +546,8 @@ export const claudeProvider: HookProvider = {
   mostCapableModel: 'opus',
   skills: claudeSkillPackaging,
   conversationTitle,
+  sessionTitle,
+  isTitleRecord,
   sessionMessaging: claudeSessionMessaging,
   worktrees: claudeWorktreeConvention,
 

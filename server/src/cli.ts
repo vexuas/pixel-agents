@@ -17,6 +17,7 @@ import { AutoResume } from './autoResume.js';
 import { getCharacterProfiles, watchCharacterProfiles } from './characterProfilesPersistence.js';
 import { type AssetCache, sharedCharacterRefsMessages } from './clientMessageHandler.js';
 import { cliSignIns } from './cliSignIn.js';
+import { startCmuxAgentStatus } from './cmuxAgentStatus.js';
 import {
   getHooksConsent,
   getHooksEnabled,
@@ -91,6 +92,9 @@ export interface CliArgs {
   /** --trust-directories: answer the CLI's "do you trust this folder?" question
    *  for every agent the office launches (terminal/trustPrompt.ts). */
   trustDirectories: boolean;
+  /** --cmux: correct agents' waiting and finished state from cmux
+   *  (cmuxAgentStatus.ts). */
+  cmux: boolean;
 }
 
 /** Thrown by parseArgs on an invalid --port. Kept separate from process.exit so
@@ -106,6 +110,7 @@ export function parseArgs(argv: string[]): CliArgs {
     rotateToken: false,
     ptyHost: false,
     trustDirectories: false,
+    cmux: false,
   };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--port' || argv[i] === '-p') {
@@ -144,6 +149,8 @@ export function parseArgs(argv: string[]): CliArgs {
       args.terminal = false;
     } else if (argv[i] === '--trust-directories') {
       args.trustDirectories = true;
+    } else if (argv[i] === '--cmux') {
+      args.cmux = true;
     } else if (argv[i] === '--pty-host') {
       args.ptyHost = true;
     } else if (argv[i] === '--pty-host-socket') {
@@ -174,6 +181,8 @@ Options:
                         (e.g. to update it) leaves agents running
   --pty-host-socket <path>
                         That process's socket (implies --pty-host)
+  --cmux                Keep agents' waiting and finished state in step with
+                        cmux. Start from a cmux terminal
   --help                Show this help message`);
       process.exit(0);
     }
@@ -527,6 +536,22 @@ async function main(): Promise<void> {
 
     reportTerminalStatus(ptyManager, args.host, args.terminal);
 
+    let cmuxSync: { stop(): void } | undefined;
+    if (args.cmux) {
+      const cli = process.env.CMUX_TUI_CLI;
+      if (config.pid !== process.pid) {
+        console.warn(
+          '[Pixel Agents] --cmux: an office is already running, so the flag does nothing here. Stop that one first, then start again.',
+        );
+      } else if (cli) {
+        cmuxSync = startCmuxAgentStatus({ cli, store, runtime });
+      } else {
+        console.warn(
+          '[Pixel Agents] --cmux: CMUX_TUI_CLI is not set, so nothing is synced with cmux. Start from a cmux terminal.',
+        );
+      }
+    }
+
     // An installed usage bridge runs the script from ~/.pixel-agents/hooks/:
     // bring it up to this version's copy.
     for (const provider of hookProviders) provider.usageBridge?.refreshScript(packageRoot);
@@ -619,6 +644,7 @@ async function main(): Promise<void> {
       if (shuttingDown) return;
       shuttingDown = true;
       console.log('\nShutting down...');
+      cmuxSync?.stop();
       // No Worktree is retired while the server ends its own agents (the next
       // sweep does it unhurried); git work already under way finishes first.
       await stopRetiring(WORKTREE_SHUTDOWN_WAIT_MS);

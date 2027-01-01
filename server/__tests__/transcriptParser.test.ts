@@ -55,6 +55,26 @@ function toolResultRecord(toolId: string, text: string) {
   });
 }
 
+describe('transcriptParser: an open question', () => {
+  it('stays waiting when its transcript line lands after the hook', () => {
+    setHookProvider(claudeProvider);
+    const agents = new AgentStateStore();
+    const agent = createTestAgent({ hookDelivered: true });
+    agents.set(1, agent);
+    agents.setAgentStatus(1, { active: false, awaitingInput: true });
+
+    processTranscriptLine(
+      1,
+      agentToolUseRecord('toolu_Q', 'AskUserQuestion', {}),
+      agents,
+      new Map(),
+      new Map(),
+    );
+
+    expect(agent.turnStatus).toBe('waiting for input');
+  });
+});
+
 describe('transcriptParser: teammate spawn results (new-harness implicit teams)', () => {
   let agents: AgentStateStore;
   let agent: AgentState;

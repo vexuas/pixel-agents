@@ -495,3 +495,21 @@ export const CLI_SIGN_IN_STATUS_TIMEOUT_MS = 10_000;
 export const CLI_SIGN_IN_TIMEOUT_MS = 15 * 60_000;
 /** The longest code a sign-in page hands back that is passed on to the CLI. */
 export const CLI_SIGN_IN_CODE_MAX_LENGTH = 1024;
+
+// ── cmux status sync (--cmux, server/src/cmuxAgentStatus.ts) ─
+/** How long one wait on cmux's agent events lasts before the list is read anyway. */
+export const CMUX_EVENTS_TIMEOUT_S = 30;
+/** How long past that wait the events call may run before it is killed. */
+export const CMUX_EVENTS_GRACE_MS = 10_000;
+/** How long reading the agent list may take. */
+export const CMUX_LIST_TIMEOUT_MS = 10_000;
+/** A cmux status is acted on once it has stood this long, so the office's own
+ *  hooks, which tell the same news, land first (no second chime). */
+export const CMUX_SETTLE_MS = 1_000;
+/** The shortest time between two waits, should cmux answer at once. */
+export const CMUX_MIN_INTERVAL_MS = 500;
+/** The wait after a failed call, doubled for each one in a row up to the cap. */
+export const CMUX_RETRY_MS = 1_000;
+export const CMUX_RETRY_MAX_MS = 60_000;
+/** The most output one cmux call may return (the agent list carries reply text). */
+export const CMUX_MAX_OUTPUT_BYTES = 16 * 1024 * 1024;

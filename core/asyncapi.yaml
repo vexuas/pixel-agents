@@ -102,6 +102,8 @@ components:
         - $ref: '#/components/schemas/AgentWorktreeChanged'
         # Context window
         - $ref: '#/components/schemas/AgentContextUsage'
+        # Session title
+        - $ref: '#/components/schemas/AgentTitleChanged'
         # Visits (a character sent somewhere through the Pixel Office MCP)
         - $ref: '#/components/schemas/AgentVisit'
         # Message show (an agent messaged others through the Pixel Office MCP)
@@ -598,6 +600,22 @@ components:
           type: integer
         maxContextTokens:
           type: integer
+
+    AgentTitleChanged:
+      description: |
+        The title the CLI gave the agent's session, or its user renamed it to.
+        `title` absent = the session has none (a cleared one, until it is
+        titled). Never the session's last prompt.
+      type: object
+      additionalProperties: false
+      required: [type, id]
+      properties:
+        type:
+          const: agentTitleChanged
+        id:
+          type: integer
+        title:
+          type: string
 
     AgentVisit:
       description: |

@@ -341,6 +341,7 @@ export function useExtensionMessages(
       for (const id of incoming) {
         os.setAgentTool(id, null);
         os.setAgentActive(id, false);
+        os.setAgentTitle(id, undefined);
       }
     };
 
@@ -637,7 +638,7 @@ export function useExtensionMessages(
           (!runInBackground || !parentHasTeam)
         ) {
           const label = status.startsWith('Subtask:') ? status.slice('Subtask:'.length).trim() : '';
-          const subId = os.addSubagent(id, toolId);
+          const subId = os.addSubagent(id, toolId, label || undefined);
           setSubagentCharacters((prev) => {
             if (prev.some((s) => s.id === subId)) return prev;
             return [...prev, { id: subId, parentAgentId: id, parentToolId: toolId, label }];
@@ -963,6 +964,9 @@ export function useExtensionMessages(
         const id = msg.id as number;
         os.setAgentContext(id, msg.contextTokens as number, msg.maxContextTokens as number);
         setAgentContextUsed(id, msg.contextTokens as number, msg.maxContextTokens as number);
+      } else if (msg.type === 'agentTitleChanged') {
+        os.setAgentTitle(msg.id as number, msg.title as string | undefined);
+        setAgents((prev) => [...prev]);
       } else if (msg.type === 'agentVisit') {
         // A Visit sent through the Pixel Office MCP (or its end); the connect
         // snapshot re-sends every agent's, so a reconnect takes it as the truth.

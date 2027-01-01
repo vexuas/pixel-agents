@@ -82,6 +82,7 @@ const SAMPLE_AGENT_LABEL_FACTS: Omit<AgentLabelFacts, 'status' | 'activity' | 'd
   teamRole: { text: 'LEAD', lead: true },
   directory: 'my-app',
   nickname: 'Scout',
+  title: null,
   characterName: null,
   branch: 'fix-login',
   gauge: { tokens: 100_000, maxTokens: 200_000 },

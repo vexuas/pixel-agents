@@ -30,6 +30,7 @@ const FULL: AgentLabelFacts = {
   teamRole: { text: 'LEAD', lead: true },
   directory: 'web',
   nickname: 'Ada',
+  title: 'Refactor the parser',
   characterName: 'Byte',
   branch: 'feat/x',
   gauge: { tokens: 50_000, maxTokens: 200_000 },
@@ -43,6 +44,7 @@ const BARE: AgentLabelFacts = {
   teamRole: null,
   directory: null,
   nickname: null,
+  title: null,
   characterName: null,
   branch: null,
   gauge: null,
@@ -170,14 +172,20 @@ describe('agentLabelView: hovered or selected', () => {
 });
 
 describe('agentLabelView: sub-agents', () => {
-  it('shows nothing at rest, whatever the setting', () => {
-    expect(agentLabelView(DEFAULT_AGENT_LABEL, SUB, AT_REST)).toBeNull();
-    // Where its status rests, it gives way: a marker with nothing in it.
-    expect(agentLabelView(restingIn(...ALL_STATUSES), SUB, AT_REST)).toMatchObject({
+  it('shows its task and status dot at rest, whatever parts the setting rests', () => {
+    const noParts = {
+      ...restingIn(...ALL_STATUSES),
+      resting: { statuses: [...ALL_STATUSES], parts: [] },
+    };
+    expect(agentLabelView(noParts, { ...SUB, dot: 'active' }, AT_REST)).toMatchObject({
       form: 'resting',
-      parts: [],
+      parts: ['dot', 'activity'],
       close: false,
     });
+  });
+
+  it('shows nothing at rest in a status whose resting label is off', () => {
+    expect(agentLabelView(restingIn('done'), SUB, AT_REST)).toBeNull();
   });
 
   it('shows its label while hovered or selected, never a gauge or a close button', () => {
@@ -335,14 +343,23 @@ describe('agentLabelHasBox: what is inside the box, and what hangs under it', ()
 });
 
 describe('agentLabelView: the name part', () => {
-  it.each<[string, string | null, string | null, boolean]>([
-    ['the Nickname', 'Ada', 'Byte', true],
-    ["the character's name, with no Nickname", null, 'Byte', true],
-    ['nothing, with neither (never the Directory)', null, null, false],
-  ])('names the agent by %s', (_, nickname, characterName, named) => {
-    const facts = { ...FULL, nickname, characterName };
-    expect(agentLabelView(DEFAULT_AGENT_LABEL, facts, HOVERED)?.parts.includes('name')).toBe(named);
-    expect(agentLabelName(facts)).toBe(nickname ?? characterName);
+  it.each<[string, string | null, string | null, string | null, string | null]>([
+    ['the Nickname', 'Ada', 'Refactor the parser', 'Byte', 'Ada'],
+    [
+      "the session's title, with no Nickname",
+      null,
+      'Refactor the parser',
+      'Byte',
+      'Refactor the parser',
+    ],
+    ["the character's name, with neither", null, null, 'Byte', 'Byte'],
+    ['nothing, with none of them (never the Directory)', null, null, null, null],
+  ])('names the agent by %s', (_, nickname, title, characterName, name) => {
+    const facts = { ...FULL, nickname, title, characterName };
+    expect(agentLabelView(DEFAULT_AGENT_LABEL, facts, HOVERED)?.parts.includes('name')).toBe(
+      name !== null,
+    );
+    expect(agentLabelName(facts)).toBe(name);
   });
 });
 

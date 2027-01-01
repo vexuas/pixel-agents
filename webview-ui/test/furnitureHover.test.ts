@@ -228,6 +228,21 @@ describe('hovering a piece (mouse)', () => {
     assert.equal(line(), 'webapp works here');
     assert.deepEqual(os.pieces.hovered(OFFICE)?.view.click, { kind: 'agentTerminal', agentId: 1 });
   });
+
+  test.each([
+    ['its task', 'Check the docs', 'Check the docs works here'],
+    ["its lead's session when its task has no name", undefined, 'Write the docs works here'],
+  ])('names a sub-agent there by %s', (_, task, expected) => {
+    const os = office();
+    os.pieces.setCharacterName(() => 'Byte');
+    os.addAgent(1, 0, 0, 'chair', true);
+    os.setAgentTitle(1, 'Write the docs');
+    os.characters.get(1)!.seatId = null;
+    os.seats.get('chair')!.assigned = false;
+    os.addSubagent(1, 'tool-1', task);
+    os.pieces.hoverAt(...at(5, 3), OFFICE);
+    assert.equal(os.pieces.hovered(OFFICE)?.view.label?.line, expected);
+  });
 });
 
 describe("an idle agent's desk", () => {
