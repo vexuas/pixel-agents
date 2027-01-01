@@ -539,7 +539,11 @@ async function main(): Promise<void> {
     let cmuxSync: { stop(): void } | undefined;
     if (args.cmux) {
       const cli = process.env.CMUX_TUI_CLI;
-      if (cli) {
+      if (config.pid !== process.pid) {
+        console.warn(
+          '[Pixel Agents] --cmux: an office is already running, so the flag does nothing here. Stop that one first, then start again.',
+        );
+      } else if (cli) {
         cmuxSync = startCmuxAgentStatus({ cli, store, runtime });
       } else {
         console.warn(
